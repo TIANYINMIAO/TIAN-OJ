@@ -27,13 +27,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 // 1. 配置放行的路径（顺序很重要）
                 .antMatchers(
 
-
-                        "/huanghe/login",
-                        "/huanghe/register",
-                        "/huanghe/sendVerificationCode",
-                     //   "/huanghe/question",
-                       // "/huanghe/option",
-                      //  "/huanghe/download",
+                        "/gcs/login",
+                        "/gcs/register",
                         "/login.html",
                         "/static/**",
                         "/*.html",           // 放行所有html文件
@@ -42,7 +37,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/favicon.ico"      // 放行网站图标
                 ).permitAll()
                 // 2. 配置需要认证的路径
-                .antMatchers("/huanghe/**", "/api/ai/lishi").authenticated()
+                .antMatchers("/gcs/**").authenticated()
                 // 3. 其他请求放行
                 .anyRequest().permitAll()
                 .and()
