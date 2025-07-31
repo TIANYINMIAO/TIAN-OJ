@@ -47,9 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }
-        } //else {
-//            System.out.println("没有 Authorization 头部或格式不正确");
-//        }
+        }
 
         filterChain.doFilter(request, response);
     }
