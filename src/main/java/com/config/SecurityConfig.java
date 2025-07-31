@@ -59,6 +59,6 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 "/fonts/**",
                 "/static/**"
         );
-        System.out.println("1===1");
+        //System.out.println("1===1");
     }
 }
