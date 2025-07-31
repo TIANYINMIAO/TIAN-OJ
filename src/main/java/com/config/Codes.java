@@ -13,5 +13,6 @@ public class Codes {
     public static final String SUCCESS2 = "验证码发送成功";
     public static final String ERROR_8 = "验证码发送失败";
 
+
     public static final String SECRET_KEY = "bdfajnitacnmbfdbdfbdfajnitacnmbfdbdfbdfajnitacnmbfdbdfbdfajnitacnmbfdbdfbdfajnitacnmbfdbdfbdfajn";
 }
