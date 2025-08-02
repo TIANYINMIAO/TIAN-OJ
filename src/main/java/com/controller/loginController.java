@@ -1,14 +1,14 @@
-package com.controller;
+package com.service;
 
+import com.config.Result;
 import com.pojo.user;
+import com.service.user.loginService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.service.loginService;
-import com.config.Result;
 /**
  * 登录功能
  */
@@ -18,10 +18,26 @@ import com.config.Result;
 public class loginController {
     @Autowired
     private loginService loginService;
-    @PostMapping("/login")
-    public Result login(@RequestBody user user) {
+    @PostMapping("/user/login")
+    /**
+     * 学生登录
+     * @param user 用户信息
+     * @return 登录结果
+     */
+    public Result studentlogin(@RequestBody user user) {
         log.info("用户登录信息：{}", user.getStudentId());
         //查询数据库（学号，密码）并返回登录结果
-        return loginService.login(user);
+        return loginService.studentlogin(user);
+    }
+    @PostMapping("/admin/login")
+    /**
+     * 管理员登录
+     * @param user 用户信息
+     * @return 登录结果
+     */
+    public Result adminlogin(@RequestBody user user) {
+        log.info("管理员登录信息：{}", user.getStudentId());
+        //查询数据库（）并返回登录结果
+        return loginService.adminlogin(user);
     }
 }
