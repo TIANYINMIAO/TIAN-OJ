@@ -1,64 +1,50 @@
 package com.config;
 
-import com.util.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import com.filter.JwtAuthenticationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Spring Security安全配置类
+ * 配置HTTP安全策略、访问权限和JWT过滤器
+ */
 @Configuration
-@EnableWebSecurity
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
+@EnableWebSecurity  // 启用Web安全功能
+@EnableGlobalMethodSecurity(prePostEnabled = true)  // 启用方法级安全注解，如@PreAuthorize
+public class SecurityConfig {
 
+    /**
+     * 注入自定义的JWT过滤器
+     */
+    @Autowired
+    private JwtAuthenticationFilter jwtFilter;
+
+    /**
+     * 配置安全过滤链
+     * @param http HttpSecurity对象，用于配置HTTP安全设置
+     * @return SecurityFilterChain安全过滤链
+     * @throws Exception 配置异常
+     */
     @Bean
-    public JwtAuthenticationFilter jwtAuthenticationFilter() {
-        return new JwtAuthenticationFilter();
-    }
-
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
-        http
-                .csrf().disable()
-                .authorizeRequests()
-                // 1. 配置放行的路径（顺序很重要）
-                .antMatchers(
-
-                        "/gcs/login",
-                        "/gcs/register",
-                        "/login.html",
-                        "/static/**",
-                        "/*.html",           // 放行所有html文件
-                        "/*.js",            // 放行所有js文件
-                        "/*.css",           // 放行所有css文件
-                        "/favicon.ico"      // 放行网站图标
-                ).permitAll()
-                // 2. 配置需要认证的路径
-                .antMatchers("/gcs/**").authenticated()
-                // 3. 其他请求放行
-                .anyRequest().permitAll()
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.csrf().disable()                          // 禁用CSRF保护（因为使用JWT，无状态）
+                .authorizeRequests()                        // 开始配置请求授权
+                .antMatchers("/auth/**").permitAll()        // 认证相关接口允许所有人访问
+                .antMatchers("/gcs/user/register", "/gcs/user/login").permitAll() // 用户注册接口允许所有人访问
+                .antMatchers("/quiz/**").hasRole("USER")    // 测验相关接口需要USER角色
+                .anyRequest().authenticated()               // 其他所有请求都需要认证
                 .and()
-                // 4. 添加JWT过滤器，放在 UsernamePasswordAuthenticationFilter 后面执行
-                .addFilterAfter(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
-                // 5. 配置 session 管理（可选）
-                .sessionManagement()
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS);
-        System.out.println("1===1");
-    }
+                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); // 无状态会话管理
 
-    // 配置静态资源处理
-    @Override
-    public void configure(WebSecurity web) throws Exception {
-        web.ignoring().antMatchers(
-                "/css/**",
-                "/js/**",
-                "/img/**",
-                "/fonts/**",
-                "/static/**"
-        );
-        //System.out.println("1===1");
+        // 在用户名密码认证过滤器之前添加JWT过滤器
+        http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
     }
 }

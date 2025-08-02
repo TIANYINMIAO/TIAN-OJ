@@ -203,7 +203,9 @@
             if (userInfo) {
                 try {
                     const user = JSON.parse(userInfo);
-                    if (user.studentId) {
+                    if (user.name) {
+                        document.getElementById('userName').textContent = `欢迎，${user.name}！`;
+                    } else if (user.studentId) {
                         document.getElementById('userName').textContent = `欢迎，${user.studentId}！`;
                     }
                 } catch (e) {
