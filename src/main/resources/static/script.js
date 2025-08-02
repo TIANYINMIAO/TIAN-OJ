@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // API基础URL
-    const API_BASE_URL = '/gcs';
+    // API基础URL - 修改为新的认证接口
+    const API_BASE_URL = '/auth';
 
     // 切换登录和注册表单
     const tabs = document.querySelectorAll('.tab');
@@ -30,18 +30,24 @@ document.addEventListener('DOMContentLoaded', function() {
         e.preventDefault();
 
         // 获取表单数据
-        const studentId = document.getElementById('loginUsername').value.trim();
+        const identifier = document.getElementById('loginIdentifier').value.trim();
         const password = document.getElementById('loginPassword').value.trim();
+        const userType = document.getElementById('userType').value;
         const rememberMe = document.getElementById('rememberMe').checked;
 
         // 表单验证
-        if (!studentId) {
-            showError('loginUsername', '请输入学号');
+        if (!identifier) {
+            showError('loginIdentifier', '请输入登录账号');
             return;
         }
 
         if (!password) {
             showError('loginPassword', '请输入密码');
+            return;
+        }
+
+        if (!userType) {
+            showError('userType', '请选择用户类型');
             return;
         }
 
@@ -59,8 +65,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    studentId: studentId,
-                    password: password
+                    identifier: identifier,
+                    password: password,
+                    userType: userType
                 })
             });
 
@@ -70,30 +77,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 // 登录成功
                 showSuccess('登录成功！');
 
-                // 保存用户信息到localStorage（包括姓名）
+                // 保存用户信息到localStorage
                 const userInfo = {
-                    studentId: studentId,
-                    name: result.data?.userName || studentId, // 后端返回的字段是userName
+                    identifier: identifier,
+                    userType: userType,
+                    name: result.data?.name || identifier,
                     rememberMe: rememberMe
                 };
                 localStorage.setItem('userInfo', JSON.stringify(userInfo));
 
-                // 保存token（如果后端返回，否则使用一个默认token）
+                // 保存token
                 if (result.data && result.data.token) {
                     localStorage.setItem('token', result.data.token);
-                } else {
-                    // 如果后端没有返回token，创建一个默认token
-                    localStorage.setItem('token', 'user_token_' + Date.now());
                 }
 
-                // 跳转到主页面或仪表板
+                // 跳转到仪表板
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html'; // 使用相对路径
-                }, 15000);
+                    window.location.href = 'dashboard.html';
+                }, 1500);
 
             } else {
                 // 登录失败
-                showError('loginPassword', result.msg || '登录失败，请检查学号和密码');
+                showError('loginPassword', result.msg || '登录失败，请检查账号和密码');
             }
 
         } catch (error) {
@@ -107,95 +112,109 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // 注册表单提交
+    // 注册表单提交
     const registerForm = document.getElementById('registerForm');
     registerForm.addEventListener('submit', async function(e) {
         e.preventDefault();
-
+    
         // 获取表单数据
-        const studentId = document.getElementById('registerUsername').value.trim();
-        const className = document.getElementById('registerClass').value.trim();
-        const userName = document.getElementById('registerName').value.trim();
+        const studentId = document.getElementById('registerStudentId').value.trim();
+        const name = document.getElementById('registerName').value.trim();
         const password = document.getElementById('registerPassword').value.trim();
         const confirmPassword = document.getElementById('confirmPassword').value.trim();
+        const className = document.getElementById('registerClassName').value.trim();
         const agreement = document.getElementById('agreement').checked;
-
+    
         // 表单验证
         if (!studentId) {
-            showError('registerUsername', '请输入学号');
+            showError('registerStudentId', '请输入学号');
             return;
         }
-
-        if (!className) {
-            showError('registerClass', '请输入班级');
+    
+        if (!/^[0-9]{7,10}$/.test(studentId)) {
+            showError('registerStudentId', '学号格式不正确');
             return;
         }
-
-        if (!userName) {
+    
+        if (!name) {
             showError('registerName', '请输入姓名');
             return;
         }
-
+    
+        if (name.length < 2 || name.length > 10) {
+            showError('registerName', '姓名长度必须在2-10个字符之间');
+            return;
+        }
+    
         if (!password) {
             showError('registerPassword', '请输入密码');
             return;
-        } else if (password.length < 6) {
-            showError('registerPassword', '密码长度至少为6个字符');
+        }
+    
+        if (password.length < 6 || password.length > 20) {
+            showError('registerPassword', '密码长度必须在6-20个字符之间');
             return;
         }
-
+    
         if (password !== confirmPassword) {
             showError('confirmPassword', '两次输入的密码不一致');
             return;
         }
-
+    
         if (!agreement) {
             alert('请阅读并同意服务条款和隐私政策');
             return;
         }
-
+    
         // 显示加载状态
         const submitBtn = registerForm.querySelector('.submit-btn');
         const originalText = submitBtn.textContent;
         submitBtn.textContent = '注册中...';
         submitBtn.disabled = true;
-
+    
         try {
+            // 构建注册数据
+            const registerData = {
+                studentId: studentId,
+                name: name,
+                password: password
+            };
+    
+            // 添加可选字段
+            if (className) registerData.className = className;
+    
             // 发送注册请求
-            const response = await fetch(`${API_BASE_URL}/user/register`, {
+            const response = await fetch(`${API_BASE_URL}/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    studentId: studentId,
-                    password: password,
-                    userName: userName,
-                    className: className,
-                    status: 1
-                })
+                body: JSON.stringify(registerData)
             });
-
+    
             const result = await response.json();
-
+    
             if (response.ok && result.code === 1) {
                 // 注册成功
                 showSuccess('注册成功！请登录');
-
+    
                 // 注册成功后切换到登录表单
                 setTimeout(() => {
                     tabs[0].click();
                     // 清空注册表单
                     registerForm.reset();
+                    // 预填登录表单
+                    document.getElementById('loginIdentifier').value = studentId;
                 }, 1500);
-
+    
             } else {
                 // 注册失败
-                showError('registerUsername', result.msg || '注册失败，请稍后重试');
+                showError('registerStudentId', result.msg || '注册失败，请稍后重试');
             }
-
+    
         } catch (error) {
             console.error('注册请求失败:', error);
-            showError('registerUsername', '网络错误，请稍后重试');
+            showError('registerStudentId', '网络错误，请稍后重试');
         } finally {
             // 恢复按钮状态
             submitBtn.textContent = originalText;
@@ -220,11 +239,19 @@ document.addEventListener('DOMContentLoaded', function() {
         errorElement.style.color = '#e74c3c';
         errorElement.style.fontSize = '12px';
         errorElement.style.marginTop = '5px';
+        errorElement.style.animation = 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both';
 
         // 输入框获得焦点时隐藏错误信息
         inputElement.addEventListener('focus', function() {
             errorElement.style.display = 'none';
-        });
+        }, { once: true });
+
+        // 输入框添加错误样式
+        inputElement.style.borderColor = '#e74c3c';
+        inputElement.addEventListener('input', function() {
+            inputElement.style.borderColor = '';
+            errorElement.style.display = 'none';
+        }, { once: true });
     }
 
     // 显示成功信息
@@ -240,9 +267,11 @@ document.addEventListener('DOMContentLoaded', function() {
             background-color: #27ae60;
             color: white;
             padding: 15px 20px;
-            border-radius: 5px;
+            border-radius: 8px;
             z-index: 1000;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            font-weight: 500;
+            animation: slideInRight 0.3s ease-out;
         `;
 
         document.body.appendChild(successDiv);
@@ -250,7 +279,12 @@ document.addEventListener('DOMContentLoaded', function() {
         // 3秒后自动移除
         setTimeout(() => {
             if (successDiv.parentNode) {
-                successDiv.parentNode.removeChild(successDiv);
+                successDiv.style.animation = 'slideOutRight 0.3s ease-in';
+                setTimeout(() => {
+                    if (successDiv.parentNode) {
+                        successDiv.parentNode.removeChild(successDiv);
+                    }
+                }, 300);
             }
         }, 3000);
     }
@@ -259,14 +293,31 @@ document.addEventListener('DOMContentLoaded', function() {
     function checkSavedUserInfo() {
         const savedUserInfo = localStorage.getItem('userInfo');
         if (savedUserInfo) {
-            const userInfo = JSON.parse(savedUserInfo);
-            if (userInfo.rememberMe && userInfo.studentId) {
-                document.getElementById('loginUsername').value = userInfo.studentId;
-                document.getElementById('rememberMe').checked = true;
+            try {
+                const userInfo = JSON.parse(savedUserInfo);
+                if (userInfo.rememberMe && userInfo.identifier) {
+                    document.getElementById('loginIdentifier').value = userInfo.identifier;
+                    document.getElementById('rememberMe').checked = true;
+                    if (userInfo.userType) {
+                        document.getElementById('userType').value = userInfo.userType;
+                    }
+                }
+            } catch (e) {
+                console.error('解析保存的用户信息失败:', e);
             }
         }
     }
 
-    // 初始化时检查保存的用户信息
+    // 检查是否已经登录（仅在需要时调用，不在登录页面自动调用）
+    function checkLoginStatus() {
+        const token = localStorage.getItem('token');
+        if (token) {
+            // 已登录，跳转到仪表板
+            window.location.href = 'dashboard.html';
+        }
+    }
+
+    // 初始化 - 移除自动登录检查
+    // checkLoginStatus(); // 注释掉这行
     checkSavedUserInfo();
 });

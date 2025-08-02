@@ -39,6 +39,19 @@
             gap: 15px;
         }
 
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #1a2a6c, #b21f1f);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
         .logout-btn {
             background: #e74c3c;
             color: white;
@@ -47,10 +60,12 @@
             border-radius: 4px;
             cursor: pointer;
             font-size: 14px;
+            transition: all 0.3s;
         }
 
         .logout-btn:hover {
             background: #c0392b;
+            transform: translateY(-1px);
         }
 
         .container {
@@ -108,6 +123,7 @@
         .feature-card p {
             color: #666;
             line-height: 1.6;
+            margin-bottom: 15px;
         }
 
         .feature-btn {
@@ -117,14 +133,29 @@
             padding: 10px 20px;
             border-radius: 6px;
             cursor: pointer;
-            margin-top: 15px;
             font-weight: 600;
             transition: all 0.3s ease;
+            width: 100%;
         }
 
         .feature-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1a2a6c;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
         @media (max-width: 768px) {
@@ -144,6 +175,7 @@
     <div class="header">
         <h1>在线评测系统</h1>
         <div class="user-info">
+            <div class="user-avatar" id="userAvatar">U</div>
             <span id="userName">欢迎，用户！</span>
             <button class="logout-btn" onclick="logout()">退出登录</button>
         </div>
@@ -203,11 +235,13 @@
             if (userInfo) {
                 try {
                     const user = JSON.parse(userInfo);
-                    if (user.name) {
-                        document.getElementById('userName').textContent = `欢迎，${user.name}！`;
-                    } else if (user.studentId) {
-                        document.getElementById('userName').textContent = `欢迎，${user.studentId}！`;
-                    }
+                    const userName = user.name || user.identifier || '用户';
+                    document.getElementById('userName').textContent = `欢迎，${userName}！`;
+                    
+                    // 设置用户头像
+                    const avatar = document.getElementById('userAvatar');
+                    avatar.textContent = userName.charAt(0).toUpperCase();
+                    
                 } catch (e) {
                     console.error('解析用户信息失败:', e);
                 }
@@ -215,32 +249,99 @@
         }
 
         // 退出登录
-        function logout() {
-            // 清除本地存储的用户信息
-            localStorage.removeItem('token');
-            localStorage.removeItem('userInfo');
+        async function logout() {
+            const token = localStorage.getItem('token');
             
-            // 跳转到登录页面
-            window.location.href = 'index.html';
+            try {
+                // 调用后端登出接口
+                await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+            } catch (error) {
+                console.error('登出请求失败:', error);
+            } finally {
+                // 清除本地存储的用户信息
+                localStorage.removeItem('token');
+                localStorage.removeItem('userInfo');
+                
+                // 跳转到登录页面
+                window.location.href = 'index.html';
+            }
         }
 
         // 功能按钮点击事件
         function goToProblems() {
-            alert('题目练习功能正在开发中...');
+            showComingSoon('题目练习功能正在开发中...');
         }
 
         function goToSubmissions() {
-            alert('提交记录功能正在开发中...');
+            showComingSoon('提交记录功能正在开发中...');
         }
 
         function goToLeaderboard() {
-            alert('排行榜功能正在开发中...');
+            showComingSoon('排行榜功能正在开发中...');
         }
 
         function goToProfile() {
-            alert('个人资料功能正在开发中...');
+            showComingSoon('个人资料功能正在开发中...');
+        }
+
+        // 显示即将推出的功能提示
+        function showComingSoon(message) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+
+            const content = document.createElement('div');
+            content.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 12px;
+                text-align: center;
+                max-width: 400px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            `;
+
+            content.innerHTML = `
+                <h3 style="color: #1a2a6c; margin-bottom: 15px;">${message}</h3>
+                <p style="color: #666; margin-bottom: 20px;">敬请期待更多精彩功能！</p>
+                <button onclick="this.closest('.modal').remove()" style="
+                    background: linear-gradient(90deg, #1a2a6c 0%, #b21f1f 50%, #fdbb2d 100%);
+                    color: white;
+                    border: none;
+                    padding: 10px 20px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                    font-weight: 600;
+                ">确定</button>
+            `;
+
+            modal.className = 'modal';
+            modal.appendChild(content);
+            document.body.appendChild(modal);
+
+            // 点击背景关闭
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
         }
     </script>
 </body>
 
-</html> 
+</html>

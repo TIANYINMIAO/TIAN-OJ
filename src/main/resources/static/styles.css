@@ -30,9 +30,31 @@ body {
     }
 }
 
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
 .container {
     width: 100%;
-    max-width: 420px;
+    max-width: 450px;
     padding: 20px;
     perspective: 1000px;
 }
@@ -103,6 +125,8 @@ body {
     display: none;
     animation-duration: 0.5s;
     animation-fill-mode: both;
+    max-height: 80vh;
+    overflow-y: auto;
 }
 
 .form.active {
@@ -137,7 +161,7 @@ h2:after {
 }
 
 .form-group {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
     position: relative;
 }
 
@@ -152,9 +176,11 @@ label {
 
 input[type="text"],
 input[type="password"],
-input[type="email"] {
+input[type="email"],
+input[type="tel"],
+select {
     width: 100%;
-    padding: 13px 15px;
+    padding: 12px 15px;
     border: 2px solid #e0e0e0;
     border-radius: 6px;
     font-size: 14px;
@@ -164,11 +190,22 @@ input[type="email"] {
 
 input[type="text"]:focus,
 input[type="password"]:focus,
-input[type="email"]:focus {
+input[type="email"]:focus,
+input[type="tel"]:focus,
+select:focus {
     border-color: #1a2a6c;
     outline: none;
     box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.1);
     background-color: #fff;
+}
+
+select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><path fill="%23666" d="M2 0L0 2h4zm0 5L0 3h4z"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
 }
 
 /* 记住我和忘记密码 */
@@ -272,10 +309,10 @@ input[type="email"]:focus {
 /* 错误信息 */
 .error-message {
     color: #e74c3c;
-    font-size: 13px;
+    font-size: 12px;
     margin-top: 6px;
     display: none;
-    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+    font-weight: 500;
 }
 
 @keyframes shake {
@@ -285,13 +322,31 @@ input[type="email"]:focus {
     40%, 60% { transform: translate3d(3px, 0, 0); }
 }
 
+/* 成功消息动画 */
+.success-message {
+    animation: slideInRight 0.3s ease-out;
+}
+
 /* 响应式调整 */
 @media (max-width: 480px) {
     .container {
         padding: 15px;
+        max-width: 100%;
     }
 
     .form {
         padding: 25px 20px;
+    }
+
+    .form-options {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+@media (max-height: 700px) {
+    .form {
+        max-height: 60vh;
     }
 }

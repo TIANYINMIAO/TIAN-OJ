@@ -1,6 +1,7 @@
 package com.filter;
 
 import com.util.JwtUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -13,6 +14,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
  * 用于处理每个HTTP请求的JWT令牌验证
  */
 @Component
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     /**
@@ -42,14 +45,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        // 添加调试日志
-        System.out.println("doFilterInternal 被调用");
+        // 获取请求路径
+        String requestPath = request.getRequestURI();
+        log.debug("处理请求: {}", requestPath);
 
         // 从请求头中获取Authorization字段
         String authorizationHeader = request.getHeader("Authorization");
-
-        // 添加调试日志
-        System.out.println("Authorization Header: " + authorizationHeader);
 
         // 检查Authorization头是否存在且以"Bearer "开头
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
@@ -61,63 +62,58 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (jwtUtil.validateToken(token)) {
                     // 从载荷中提取用户名
                     String username = jwtUtil.extractUsername(token);
-
-                    // 添加调试日志
-                    System.out.printf("用户名: %s\n", username);
+                    log.debug("从JWT中提取用户名: {}", username);
 
                     // 从载荷中提取角色列表
                     List<String> roles = jwtUtil.extractRoles(token);
-
-                    // 添加调试日志
-                    System.out.println("用户角色: " + roles);
-
-                    // 将角色字符串转换为Spring Security的权限对象
-                    // 每个角色前面加上"ROLE_"前缀，这是Spring Security的约定
-                    List<SimpleGrantedAuthority> authorities = null;
-                    if (roles != null && !roles.isEmpty()) {
-                        authorities = roles.stream()
-                                .map(r -> new SimpleGrantedAuthority("ROLE_" + r))
-                                .collect(Collectors.toList());
+                    if (roles == null) {
+                        roles = new ArrayList<>();
                     }
+                    log.debug("从JWT中提取角色: {}", roles);
 
-                    // 创建认证令牌对象
-                    // 参数：用户名、凭据（设为null因为已通过JWT验证）、权限列表
-                    UsernamePasswordAuthenticationToken authentication =
+                    // 从载荷中提取权限列表
+                    List<String> permissions = jwtUtil.extractPermissions(token);
+                    if (permissions == null) {
+                        permissions = new ArrayList<>();
+                    }
+                    log.debug("从JWT中提取权限: {}", permissions);
+
+                    // 将角色和权限转换为Spring Security的权限对象
+                    List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+                    
+                    // 添加角色权限（每个角色前面加上"ROLE_"前缀）
+                    authorities.addAll(roles.stream()
+                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                            .collect(Collectors.toList()));
+                    
+                    // 添加功能权限
+                    authorities.addAll(permissions.stream()
+                            .map(SimpleGrantedAuthority::new)
+                            .collect(Collectors.toList()));
+
+                    log.debug("用户权限列表: {}", authorities);
+
+                    // 创建认证对象
+                    UsernamePasswordAuthenticationToken authenticationToken =
                             new UsernamePasswordAuthenticationToken(username, null, authorities);
 
-                    // 将认证信息设置到Spring Security上下文中
-                    // 后续的请求处理可以通过SecurityContextHolder获取当前用户信息
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-
-                    // 也可以将用户信息存入请求属性中，以便控制器中直接访问
-                    request.setAttribute("username", username);
-                    request.setAttribute("roles", roles);
-
-                    // 添加调试日志
-                    System.out.println("请求路径: " + request.getRequestURI());
-                    System.out.println("当前用户认证信息: " + SecurityContextHolder.getContext().getAuthentication());
-                    System.out.println("用户权限: " + authorities);
+                    // 将认证对象设置到Spring Security上下文中
+                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                    
+                    log.debug("用户 {} 认证成功", username);
                 } else {
-                    // 令牌验证失败
-                    System.out.println("JWT令牌验证失败");
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().write("{\"error\":\"Invalid or expired token\"}");
-                    return;
+                    log.warn("JWT令牌验证失败");
                 }
-
             } catch (Exception e) {
-                // JWT解析失败，返回401未授权状态
-                System.out.println("JWT解析异常: " + e.getMessage());
-                e.printStackTrace();
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"error\":\"Token parsing failed\"}");
-                return;
+                log.error("JWT令牌处理异常: {}", e.getMessage());
+                // 清除可能存在的认证信息
+                SecurityContextHolder.clearContext();
             }
+        } else {
+            log.debug("请求中未包含有效的Authorization头");
         }
 
-        // 继续执行过滤器链中的下一个过滤器
+        // 继续执行过滤器链
         filterChain.doFilter(request, response);
     }
 }
