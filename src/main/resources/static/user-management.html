@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线评测系统 - 用户管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1c3144 0%, #2c5364 50%, #3a6073 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #1a2a6c;
+            font-size: 24px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: #1a2a6c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .nav-btn:hover {
+            background: #2c4a7c;
+            transform: translateY(-1px);
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .page-header h2 {
+            color: #1a2a6c;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .page-header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(90deg, #1a2a6c 0%, #b21f1f 50%, #fdbb2d 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 200px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #1a2a6c;
+        }
+
+        .user-table-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+        }
+
+        .user-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .user-table th,
+        .user-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .user-table th {
+            background: #f8f9fa;
+            color: #1a2a6c;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .user-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1a2a6c;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #1a2a6c;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                justify-content: center;
+            }
+
+            .search-input {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .user-table {
+                font-size: 14px;
+            }
+
+            .user-table th,
+            .user-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>在线评测系统 - 用户管理</h1>
+        <div class="nav-buttons">
+            <a href="dashboard.html" class="nav-btn">返回首页</a>
+            <button class="nav-btn logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>用户管理</h2>
+            <p>查看和管理系统中的所有用户信息</p>
+        </div>
+
+        <div class="controls">
+            <button class="refresh-btn" id="refreshBtn" onclick="loadUsers()">
+                <span id="refreshText">刷新用户列表</span>
+            </button>
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索姓名、学号或班级...">
+                <button class="nav-btn" onclick="filterUsers()">搜索</button>
+            </div>
+        </div>
+
+        <div id="messageContainer"></div>
+
+        <div class="user-table-container">
+            <div id="loadingContainer" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <span style="margin-left: 10px;">正在加载用户数据...</span>
+            </div>
+
+            <div id="tableContainer" style="display: none;">
+                <table class="user-table">
+                    <thead>
+                        <tr>
+                            <th>用户ID</th>
+                            <th>学号</th>
+                            <th>姓名</th>
+                            <th>班级</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        <!-- 用户数据将在这里动态加载 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <h3>暂无用户数据</h3>
+                <p>系统中还没有用户，或者您没有权限查看用户信息</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let allUsers = [];
+        let filteredUsers = [];
+
+        // 页面加载时检查登录状态并加载用户数据
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            loadUsers();
+            
+            // 搜索框回车事件
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    filterUsers();
+                }
+            });
+        });
+
+        // 检查登录状态
+        function checkLoginStatus() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                window.location.href = 'index.html';
+                return;
+            }
+        }
+
+        // 加载用户数据
+        async function loadUsers() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                showError('未找到登录凭证，请重新登录');
+                return;
+            }
+
+            // 显示加载状态
+            showLoading(true);
+            setRefreshButtonState(true);
+            clearMessages();
+
+            try {
+                const response = await fetch('/gcs/selectAllUser', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.status === 401) {
+                    showError('登录已过期，请重新登录');
+                    setTimeout(() => {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('userInfo');
+                        window.location.href = 'index.html';
+                    }, 2000);
+                    return;
+                }
+
+                if (response.status === 403) {
+                    showError('您没有权限查看用户信息，请联系管理员');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                console.log('API返回数据:', result); // 调试用
+                
+                if (result.code === 200 && result.data) {
+                    allUsers = result.data;
+                    filteredUsers = [...allUsers];
+                    displayUsers(filteredUsers);
+                    showSuccess(`成功加载 ${allUsers.length} 个用户`);
+                } else {
+                    throw new Error(result.message || '获取用户数据失败');
+                }
+
+            } catch (error) {
+                console.error('加载用户数据失败:', error);
+                showError(`加载用户数据失败: ${error.message}`);
+                showEmptyState();
+            } finally {
+                showLoading(false);
+                setRefreshButtonState(false);
+            }
+        }
+
+        // 显示用户数据（适配后端UserDto结构）
+        function displayUsers(users) {
+            const tableBody = document.getElementById('userTableBody');
+            const tableContainer = document.getElementById('tableContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (!users || users.length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            
+            users.forEach(user => {
+                console.log('处理用户数据:', user); // 调试用
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.userId || '-'}</td>
+                    <td>${user.studentId || '-'}</td>
+                    <td>${user.name || '-'}</td>
+                    <td>${user.className || '-'}</td>
+                    <td><span class="status-badge ${user.status === 1 ? 'status-active' : 'status-inactive'}">
+                        ${user.status === 1 ? '正常' : '禁用'}
+                    </span></td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            tableContainer.style.display = 'block';
+            emptyState.style.display = 'none';
+        }
+
+        // 过滤用户（适配后端UserDto结构）
+        function filterUsers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                filteredUsers = [...allUsers];
+            } else {
+                filteredUsers = allUsers.filter(user => 
+                    (user.name && user.name.toLowerCase().includes(searchTerm)) ||
+                    (user.studentId && user.studentId.toLowerCase().includes(searchTerm)) ||
+                    (user.className && user.className.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            displayUsers(filteredUsers);
+            
+            if (searchTerm) {
+                showSuccess(`找到 ${filteredUsers.length} 个匹配的用户`);
+            }
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            const loadingContainer = document.getElementById('loadingContainer');
+            loadingContainer.style.display = show ? 'flex' : 'none';
+        }
+
+        // 设置刷新按钮状态
+        function setRefreshButtonState(loading) {
+            const refreshBtn = document.getElementById('refreshBtn');
+            const refreshText = document.getElementById('refreshText');
+            
+            refreshBtn.disabled = loading;
+            refreshText.textContent = loading ? '加载中...' : '刷新用户列表';
+        }
+
+        // 显示空状态
+        function showEmptyState() {
+            document.getElementById('tableContainer').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'block';
+        }
+
+        // 显示错误消息
+        function showError(message) {
+            showMessage(message, 'error');
+        }
+
+        // 显示成功消息
+        function showSuccess(message) {
+            showMessage(message, 'success');
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            const container = document.getElementById('messageContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.textContent = message;
+            
+            container.innerHTML = '';
+            container.appendChild(messageDiv);
+            
+            // 3秒后自动隐藏成功消息
+            if (type === 'success') {
+                setTimeout(() => {
+                    if (container.contains(messageDiv)) {
+                        container.removeChild(messageDiv);
+                    }
+                }, 3000);
+            }
+        }
+
+        // 清除消息
+        function clearMessages() {
+            document.getElementById('messageContainer').innerHTML = '';
+        }
+
+        // 退出登录
+        async function logout() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+            } catch (error) {
+                console.error('登出请求失败:', error);
+            } finally {
+                localStorage.removeItem('token');
+                localStorage.removeItem('userInfo');
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+
+</html>

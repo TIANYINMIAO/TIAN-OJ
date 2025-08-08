@@ -93,7 +93,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 // 跳转到仪表板
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html';
+                    // 修复：将 result.code === 200 改为 result.code === 1
+                    if (result.code === 1) {
+                        // 存储用户信息
+                        localStorage.setItem('token', result.data.token);
+                        localStorage.setItem('userInfo', JSON.stringify(result.data));
+                        
+                        // 根据用户类型跳转
+                        if (userType === 'ADMIN') {
+                            window.location.href = 'admin-dashboard.html';
+                        } else {
+                            window.location.href = 'dashboard.html';
+                        }
+                    }
                 }, 1500);
 
             } else {

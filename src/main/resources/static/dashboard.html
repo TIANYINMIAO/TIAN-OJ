@@ -225,11 +225,11 @@
             const token = localStorage.getItem('token');
             const userInfo = localStorage.getItem('userInfo');
             
-            if (!token) {
-                // 没有token，跳转到登录页面
-                window.location.href = 'index.html';
-                return;
-            }
+            // if (!token) {
+            //     // 没有token，跳转到登录页面
+            //     window.location.href = 'index.html';
+            //     return;
+            // }
 
             // 显示用户信息
             if (userInfo) {
@@ -288,6 +288,10 @@
 
         function goToProfile() {
             showComingSoon('个人资料功能正在开发中...');
+        }
+
+        function goToUserManagement() {
+            window.location.href = 'user-management.html';
         }
 
         // 显示即将推出的功能提示

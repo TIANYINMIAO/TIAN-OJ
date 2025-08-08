@@ -1,5 +1,6 @@
 package com.mapper;
 
+import com.dto.UserDto;
 import com.pojo.User;
 import com.pojo.Role;
 import com.pojo.Permission;
@@ -43,8 +44,8 @@ public interface UserMapper {
      */
     @Insert("INSERT INTO users (student_id, username, password, email, name, phone, " +
             "class_name, major, grade, status, created_at, updated_at) " +
-            "VALUES (#{studentId}, #{username}, #{password}, #{email}, #{name}, #{phone}, " +
-            "#{className}, #{major}, #{grade}, 1, NOW(), NOW())")
+            "VALUES (#{studentId}, #{username}, #{password}, #{email}, #{name}, #{phone}, #{className}, " +
+            "#{major}, #{grade}, 1, NOW(), NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "userId")
     int insertUser(User user);
     
@@ -101,4 +102,68 @@ public interface UserMapper {
      */
     @Insert("INSERT INTO user_roles (user_id, role_id) VALUES (#{userId}, #{roleId})")
     int insertUserRole(@Param("userId") Integer userId, @Param("roleId") Integer roleId);
+
+    /**
+     * 查询所有用户
+     * @return 用户列表
+     */
+    @Select("SELECT user_id AS userId, student_id AS studentId, name, password, class_name AS className, status FROM users")
+    List<UserDto> findAll();
+
+    /**
+     * 根据ID修改用户
+     * @param user 用户信息
+     * @return 影响的行数
+     */
+    @Update("UPDATE users SET  " +
+            "password = #{password}, name = #{name}, " +
+            "class_name = #{className}, " +
+            "status = #{status} " +
+            "WHERE student_id = #{studentId}")
+    int updateUser(User user);
+
+    /**
+     * 根据学号查询用户ID
+     * @param studentId 学号
+     * @return 用户ID
+     */
+    @Select("SELECT user_id FROM users WHERE student_id = #{studentId}")
+    Integer findUserIdByStudentId(@Param("studentId") String studentId);
+
+    /**
+     * 删除用户信息
+     * 需要有DELETE权限
+     * @param
+     * @return 删除结果
+     */
+    // 1. 删除用户角色关联
+    @Delete("DELETE FROM user_roles WHERE user_id = #{userId}")
+    int deleteUserRoles(@Param("userId") Integer userId);
+
+    // 2. 删除用户评论
+    @Delete("DELETE FROM comments WHERE user_id = #{userId}")
+    int deleteUserComments(@Param("userId") Integer userId);
+
+    // 3. 删除用户帖子（注意：这会级联删除帖子的所有评论）
+    @Delete("DELETE FROM forum_posts WHERE user_id = #{userId}")
+    int deleteUserPosts(@Param("userId") Integer userId);
+
+    // 4. 删除用户提交记录
+    @Delete("DELETE FROM submissions WHERE user_id = #{userId}")
+    int deleteUserSubmissions(@Param("userId") Integer userId);
+
+    // 5. 删除操作日志（）
+    @Delete("DELETE FROM operation_logs WHERE user_id = #{userId}")
+    int deleteUserOperationLogs(@Param("userId") Integer userId);
+
+    // 6. 删除登录日志
+    @Delete("DELETE FROM login_logs WHERE user_id = #{userId}")
+    int deleteUserLoginLogs(@Param("userId") Integer userId);
+
+    // 7. 最后删除用户记录
+    @Delete("DELETE FROM users WHERE user_id = #{userId}")
+    int hardDeleteUserById(@Param("userId") Integer userId);
+
+    @Update("UPDATE comments SET parent_comment_id = NULL WHERE parent_comment_id IN (SELECT comment_id FROM (SELECT comment_id FROM comments WHERE user_id = #{userId}) AS temp)")
+    int updateOrphanComments(@Param("userId") Integer userId);
 }

@@ -157,7 +157,12 @@ public class AuthServiceImpl implements AuthService {
         }
         
         // 验证密码
-        if (!passwordEncoder.matches(password, admin.getPassword())) {
+//        if (!passwordEncoder.matches(password, admin.getPassword())) {
+//            log.info("管理员密码错误: {}", identifier);
+//            return Result.error(Codes.ERROR_5);
+//        }
+        // 验证密码
+        if (!password.equals(admin.getPassword())) {
             log.info("管理员密码错误: {}", identifier);
             return Result.error(Codes.ERROR_5);
         }

@@ -1,0 +1,766 @@
+/* 模态框样式 */
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    width: 80%;
+    max-width: 600px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #333;
+}
+
+.close {
+    color: #aaa;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover {
+    color: #000;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-footer {
+    padding: 20px;
+    border-top: 1px solid #eee;
+    text-align: right;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #333;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+}
+
+/* 按钮样式 */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-right: 8px;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: #545b62;
+}
+
+.btn-danger {
+    background-color: #dc3545;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #c82333;
+}
+
+.btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+/* 表格样式 */
+.table-container {
+    margin: 20px 0;
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.data-table th,
+.data-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.data-table th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+    color: #333;
+}
+
+.data-table tr:hover {
+    background-color: #f5f5f5;
+}
+
+/* 搜索栏样式 */
+.search-bar {
+    margin: 20px 0;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.search-bar input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* 分页样式 */
+.pagination {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+.text-center {
+    text-align: center;
+}
+
+// 全局变量
+let currentUserPage = 1;
+let currentAdminPage = 1;
+let usersPerPage = 10;
+let adminsPerPage = 10;
+let allUsers = [];
+let allAdmins = [];
+let filteredUsers = [];
+let filteredAdmins = [];
+let currentUserRole = '';
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    checkLoginStatus();
+    initializePermissions();
+    showSection('dashboard');
+});
+
+// 检查登录状态和权限
+function checkLoginStatus() {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = 'index.html';
+        return;
+    }
+    
+    // 从token中解析用户角色
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        currentUserRole = payload.roles ? payload.roles[0] : '';
+        console.log('当前用户角色:', currentUserRole);
+    } catch (error) {
+        console.error('解析token失败:', error);
+    }
+}
+
+// 初始化权限控制
+function initializePermissions() {
+    // 根据角色显示/隐藏管理员管理菜单
+    if (currentUserRole === 'SUPER_ADMIN') {
+        document.getElementById('admin-management-menu').style.display = 'block';
+    } else {
+        document.getElementById('admin-management-menu').style.display = 'none';
+    }
+}
+
+// 显示指定的内容区域
+function showSection(sectionId) {
+    // 隐藏所有内容区域
+    const sections = document.querySelectorAll('.content-section');
+    sections.forEach(section => {
+        section.style.display = 'none';
+    });
+    
+    // 显示指定的内容区域
+    const targetSection = document.getElementById(sectionId);
+    if (targetSection) {
+        targetSection.style.display = 'block';
+        
+        // 根据显示的区域加载相应数据
+        if (sectionId === 'user-management') {
+            loadUsers();
+        } else if (sectionId === 'admin-management') {
+            if (currentUserRole === 'SUPER_ADMIN') {
+                loadAdmins();
+            } else {
+                alert('您没有权限访问管理员管理');
+                showSection('dashboard');
+            }
+        }
+    }
+}
+
+// 用户管理相关函数
+function loadUsers() {
+    const token = localStorage.getItem('token');
+    
+    fetch('/gcs/selectAllUser', {
+        method: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        console.log('用户数据响应:', result);
+        if (result.code === 200) {
+            allUsers = result.data || [];
+            filteredUsers = [...allUsers];
+            displayUsers();
+        } else {
+            console.error('加载用户数据失败:', result.message);
+            alert('加载用户数据失败: ' + (result.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('请求失败:', error);
+        alert('请求失败: ' + error.message);
+    });
+}
+
+function displayUsers() {
+    const tbody = document.getElementById('userTableBody');
+    const startIndex = (currentUserPage - 1) * usersPerPage;
+    const endIndex = startIndex + usersPerPage;
+    const pageUsers = filteredUsers.slice(startIndex, endIndex);
+    
+    tbody.innerHTML = '';
+    
+    if (pageUsers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center">暂无用户数据</td></tr>';
+        return;
+    }
+    
+    pageUsers.forEach(user => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${user.userId}</td>
+            <td>${user.studentId}</td>
+            <td>${user.name}</td>
+            <td>${user.className || '-'}</td>
+            <td>${user.status === 1 ? '正常' : '禁用'}</td>
+            <td>
+                <button class="btn btn-sm btn-primary" onclick="editUser(${user.userId})">编辑</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser(${user.userId})">删除</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+    
+    updateUserPagination();
+}
+
+function searchUsers() {
+    const searchTerm = document.getElementById('userSearchInput').value.toLowerCase();
+    filteredUsers = allUsers.filter(user => 
+        user.name.toLowerCase().includes(searchTerm) ||
+        user.studentId.toLowerCase().includes(searchTerm) ||
+        (user.className && user.className.toLowerCase().includes(searchTerm))
+    );
+    currentUserPage = 1;
+    displayUsers();
+}
+
+function refreshUsers() {
+    loadUsers();
+}
+
+function editUser(userId) {
+    const user = allUsers.find(u => u.userId === userId);
+    if (!user) {
+        alert('用户不存在');
+        return;
+    }
+    
+    // 获取用户详细信息
+    const token = localStorage.getItem('token');
+    fetch(`/gcs/getuser/${user.studentId}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.code === 200) {
+            const userDetail = result.data;
+            showUserEditModal(userDetail);
+        } else {
+            alert('获取用户详细信息失败');
+        }
+    })
+    .catch(error => {
+        console.error('获取用户详细信息失败:', error);
+        alert('获取用户详细信息失败');
+    });
+}
+
+function showUserEditModal(user = null) {
+    const modal = document.getElementById('userEditModal');
+    const title = document.getElementById('userModalTitle');
+    
+    if (user) {
+        title.textContent = '编辑用户';
+        document.getElementById('editUserId').value = user.userId || '';
+        document.getElementById('editUserStudentId').value = user.studentId || '';
+        document.getElementById('editUserName').value = user.name || '';
+        document.getElementById('editUserClassName').value = user.className || '';
+        document.getElementById('editUserStatus').value = user.status || 1;
+    } else {
+        title.textContent = '添加用户';
+        document.getElementById('userEditForm').reset();
+        document.getElementById('editUserId').value = '';
+    }
+    
+    modal.style.display = 'block';
+}
+
+function closeUserEditModal() {
+    document.getElementById('userEditModal').style.display = 'none';
+}
+
+function saveUser() {
+    // 实现用户保存逻辑
+    const userId = document.getElementById('editUserId').value;
+    const studentId = document.getElementById('editUserStudentId').value;
+    const name = document.getElementById('editUserName').value;
+    const className = document.getElementById('editUserClassName').value;
+    const status = document.getElementById('editUserStatus').value;
+    
+    if (!studentId || !name) {
+        alert('请填写必要信息');
+        return;
+    }
+    
+    const userData = {
+        studentId: studentId,
+        name: name,
+        className: className,
+        status: parseInt(status)
+    };
+    
+    const token = localStorage.getItem('token');
+    
+    // 这里需要根据实际的用户更新接口进行调用
+    fetch('/gcs/updateUser', {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(userData)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.code === 200) {
+            alert('用户信息保存成功');
+            closeUserEditModal();
+            loadUsers();
+        } else {
+            alert('保存失败: ' + (result.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('保存失败:', error);
+        alert('保存失败: ' + error.message);
+    });
+}
+
+// 管理员管理相关函数
+function loadAdmins() {
+    const token = localStorage.getItem('token');
+    
+    fetch('/gcs/selectAllAdmin', {
+        method: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        console.log('管理员数据响应:', result);
+        if (result.code === 200) {
+            allAdmins = result.data || [];
+            filteredAdmins = [...allAdmins];
+            displayAdmins();
+        } else {
+            console.error('加载管理员数据失败:', result.message);
+            alert('加载管理员数据失败: ' + (result.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('请求失败:', error);
+        alert('请求失败: ' + error.message);
+    });
+}
+
+function displayAdmins() {
+    const tbody = document.getElementById('adminTableBody');
+    const startIndex = (currentAdminPage - 1) * adminsPerPage;
+    const endIndex = startIndex + adminsPerPage;
+    const pageAdmins = filteredAdmins.slice(startIndex, endIndex);
+    
+    tbody.innerHTML = '';
+    
+    if (pageAdmins.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">暂无管理员数据</td></tr>';
+        return;
+    }
+    
+    pageAdmins.forEach(admin => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${admin.adminId}</td>
+            <td>${admin.username}</td>
+            <td>${admin.name}</td>
+            <td>${admin.status === 1 ? '正常' : '禁用'}</td>
+            <td>
+                <button class="btn btn-sm btn-primary" onclick="editAdmin(${admin.adminId})">编辑</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteAdmin(${admin.adminId})">删除</button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+    
+    updateAdminPagination();
+}
+
+function editAdmin(adminId) {
+    const token = localStorage.getItem('token');
+    fetch(`/gcs/getadmin/${adminId}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.code === 200) {
+            const adminDetail = result.data;
+            showAdminEditModal(adminDetail);
+        } else {
+            alert('获取管理员详细信息失败');
+        }
+    })
+    .catch(error => {
+        console.error('获取管理员详细信息失败:', error);
+        alert('获取管理员详细信息失败');
+    });
+}
+
+function showAdminEditModal(admin = null) {
+    const modal = document.getElementById('adminEditModal');
+    const title = document.getElementById('adminModalTitle');
+    
+    if (admin) {
+        title.textContent = '编辑管理员';
+        document.getElementById('editAdminId').value = admin.adminId || '';
+        document.getElementById('editAdminCode').value = admin.adminCode || '';
+        document.getElementById('editAdminUsername').value = admin.username || '';
+        document.getElementById('editAdminName').value = admin.name || '';
+        document.getElementById('editAdminStatus').value = admin.status || 1;
+    } else {
+        title.textContent = '添加管理员';
+        document.getElementById('adminEditForm').reset();
+        document.getElementById('editAdminId').value = '';
+    }
+    
+    modal.style.display = 'block';
+}
+
+function closeAdminEditModal() {
+    document.getElementById('adminEditModal').style.display = 'none';
+}
+
+function saveAdmin() {
+    const adminId = document.getElementById('editAdminId').value;
+    const adminCode = document.getElementById('editAdminCode').value;
+    const username = document.getElementById('editAdminUsername').value;
+    const name = document.getElementById('editAdminName').value;
+    const status = document.getElementById('editAdminStatus').value;
+    
+    if (!adminCode || !username || !name) {
+        alert('请填写必要信息');
+        return;
+    }
+    
+    const adminData = {
+        adminId: adminId ? parseInt(adminId) : null,
+        adminCode: adminCode,
+        username: username,
+        name: name,
+        status: parseInt(status)
+    };
+    
+    const token = localStorage.getItem('token');
+    
+    fetch('/gcs/fixadmin', {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(adminData)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.code === 200) {
+            alert('管理员信息保存成功');
+            closeAdminEditModal();
+            loadAdmins();
+        } else {
+            alert('保存失败: ' + (result.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('保存失败:', error);
+        alert('保存失败: ' + error.message);
+    });
+}
+
+// 分页相关函数
+function updateUserPagination() {
+    // 实现用户分页逻辑
+}
+
+function updateAdminPagination() {
+    // 实现管理员分页逻辑
+}
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h3>管理控制台</h3>
+    </div>
+    <ul class="sidebar-menu">
+        <li><a href="#dashboard" onclick="showSection('dashboard')">仪表板</a></li>
+        
+        <!-- 用户管理 - 所有管理员都可见 -->
+        <li><a href="#user-management" onclick="showSection('user-management')">用户管理</a></li>
+        
+        <!-- 管理员管理 - 仅超级管理员可见 -->
+        <li id="admin-management-menu" style="display: none;">
+            <a href="#admin-management" onclick="showSection('admin-management')">管理员管理</a>
+        </li>
+        
+        <li><a href="#problem-management" onclick="showSection('problem-management')">题目管理</a></li>
+        <li><a href="#submission-management" onclick="showSection('submission-management')">提交管理</a></li>
+        <li><a href="#system-settings" onclick="showSection('system-settings')">系统设置</a></li>
+    </ul>
+</div>
+
+<!-- 主内容区域 -->
+<div class="main-content">
+    <!-- 用户管理模块 -->
+    <div id="user-management" class="content-section" style="display: none;">
+        <div class="section-header">
+            <h2>用户管理</h2>
+            <button class="btn btn-primary" onclick="showUserEditModal()">添加用户</button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="userSearchInput" placeholder="搜索用户..." onkeyup="searchUsers()">
+            <button class="btn btn-secondary" onclick="refreshUsers()">刷新</button>
+        </div>
+        
+        <div class="table-container">
+            <table id="userTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>用户ID</th>
+                        <th>学号</th>
+                        <th>姓名</th>
+                        <th>班级</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <!-- 用户数据将通过JavaScript动态加载 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="userPagination" class="pagination">
+            <!-- 分页控件 -->
+        </div>
+    </div>
+    
+    <!-- 管理员管理模块 -->
+    <div id="admin-management" class="content-section" style="display: none;">
+        <div class="section-header">
+            <h2>管理员管理</h2>
+            <button class="btn btn-primary" onclick="showAdminEditModal()">添加管理员</button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="adminSearchInput" placeholder="搜索管理员..." onkeyup="searchAdmins()">
+            <button class="btn btn-secondary" onclick="refreshAdmins()">刷新</button>
+        </div>
+        
+        <div class="table-container">
+            <table id="adminTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>管理员ID</th>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    <!-- 管理员数据将通过JavaScript动态加载 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="adminPagination" class="pagination">
+            <!-- 分页控件 -->
+        </div>
+    </div>
+</div>
+
+<!-- 用户编辑模态框 -->
+<div id="userEditModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="userModalTitle">编辑用户</h3>
+            <span class="close" onclick="closeUserEditModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="userEditForm">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label for="editUserStudentId">学号:</label>
+                    <input type="text" id="editUserStudentId" required>
+                </div>
+                <div class="form-group">
+                    <label for="editUserName">姓名:</label>
+                    <input type="text" id="editUserName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editUserClassName">班级:</label>
+                    <input type="text" id="editUserClassName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editUserStatus">状态:</label>
+                    <select id="editUserStatus">
+                        <option value="1">正常</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeUserEditModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveUser()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 管理员编辑模态框 -->
+<div id="adminEditModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="adminModalTitle">编辑管理员</h3>
+            <span class="close" onclick="closeAdminEditModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="adminEditForm">
+                <input type="hidden" id="editAdminId">
+                <div class="form-group">
+                    <label for="editAdminCode">管理员编号:</label>
+                    <input type="text" id="editAdminCode" required>
+                </div>
+                <div class="form-group">
+                    <label for="editAdminUsername">用户名:</label>
+                    <input type="text" id="editAdminUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="editAdminName">姓名:</label>
+                    <input type="text" id="editAdminName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editAdminStatus">状态:</label>
+                    <select id="editAdminStatus">
+                        <option value="1">正常</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeAdminEditModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveAdmin()">保存</button>
+        </div>
+    </div>
+</div>
