@@ -75,12 +75,7 @@ public class UserManageController {
 }
 
     //TODO: 2022/11/22 16:20
-    /**
-     * 修改用户信息
-     * 需要有WRITE权限
-     * @param user 用户信息
-     * @return 修改结果
-     */
+
     /**
      * 更新用户信息
      * 需要有UPDATE权限
