@@ -831,7 +831,7 @@
                 this.value = '';
             }
         });
-        
+
         document.getElementById('editAdminPassword').addEventListener('focus', function() {
             if (this.value === '••••••••') {
                 this.value = '';
@@ -1299,7 +1299,7 @@
     function showUserEditModal(user = null) {
         const modal = document.getElementById('userEditModal');
         const title = document.getElementById('userModalTitle');
-        
+
         if (user) {
             title.textContent = '编辑用户';
             document.getElementById('editUserId').value = user.userId || '';
@@ -1308,7 +1308,7 @@
             document.getElementById('editUserUsername').value = user.username || user.name || '';
             document.getElementById('editUserClassName').value = user.className || '';
             document.getElementById('editUserStatus').value = user.status || 1;
-            
+
             // 编辑模式下密码显示为密文
             const passwordField = document.getElementById('editUserPassword');
             passwordField.value = '••••••••';
@@ -1318,14 +1318,14 @@
             title.textContent = '添加用户';
             document.getElementById('userEditForm').reset();
             document.getElementById('editUserId').value = '';
-            
+
             // 新增模式下密码必填
             const passwordField = document.getElementById('editUserPassword');
             passwordField.value = '';
             passwordField.placeholder = '新增用户必须设置密码';
             passwordField.removeAttribute('data-original-password');
         }
-        
+
         modal.classList.add('show');
     }
 
@@ -1381,26 +1381,26 @@
     function handleUserTypeChange() {
         const userType = document.getElementById('editUserType').value;
         const userId = document.getElementById('editUserId').value;
-        
+
         if (userType === 'admin') {
             if (!userId) {
                 alert('只能将现有用户转换为管理员，不能直接创建管理员账户');
                 document.getElementById('editUserType').value = 'user';
                 return;
             }
-            
+
             // 显示警告信息
             const warningDiv = document.createElement('div');
             warningDiv.id = 'adminWarning';
             warningDiv.className = 'alert alert-warning';
             warningDiv.innerHTML = '<strong>注意：</strong>将用户转换为管理员后，原用户账户将被删除，此操作不可逆！';
-            
+
             // 移除已存在的警告
             const existingWarning = document.getElementById('adminWarning');
             if (existingWarning) {
                 existingWarning.remove();
             }
-            
+
             // 在表单前插入警告
             const form = document.getElementById('userEditForm');
             form.parentNode.insertBefore(warningDiv, form);
@@ -1555,26 +1555,26 @@
     function handleAdminTypeChange() {
         const adminType = document.getElementById('editAdminType').value;
         const adminId = document.getElementById('editAdminId').value;
-        
+
         if (adminType === 'user') {
             if (!adminId) {
                 alert('只能将现有管理员转换为用户，不能直接创建用户账户');
                 document.getElementById('editAdminType').value = 'admin';
                 return;
             }
-            
+
             // 显示警告信息
             const warningDiv = document.createElement('div');
             warningDiv.id = 'userWarning';
             warningDiv.className = 'alert alert-warning';
             warningDiv.innerHTML = '<strong>注意：</strong>将管理员转换为用户后，原管理员账户将被删除，此操作不可逆！';
-            
+
             // 移除已存在的警告
             const existingWarning = document.getElementById('userWarning');
             if (existingWarning) {
                 existingWarning.remove();
             }
-            
+
             // 在表单前插入警告
             const form = document.getElementById('adminEditForm');
             form.parentNode.insertBefore(warningDiv, form);
